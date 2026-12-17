@@ -782,7 +782,7 @@ static int modify_msg(MIMEEntity *msg, MmsUaProfile *prof)
 
      if (num_mime_images == 0) {
           num_mime_images = get_num_mime_images(msg);
-          root = true;
+          root = 1;
      }
      
      if ((n = mime_entity_num_parts(msg)) > 0) {
