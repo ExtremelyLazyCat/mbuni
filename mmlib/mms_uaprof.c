@@ -431,7 +431,7 @@ static int mms_load_ua_profile_cache(char *dir)
 static MmsUaProfile *profile_fetch(Octstr *profile_url, List *overrides)
 {
      Octstr *body = NULL;
-     List *h = NULL, *rh = NULL;
+     List *rh = NULL;
      int status, i, n;
      MmsUaProfile *prof;
 
@@ -467,13 +467,18 @@ static MmsUaProfile *profile_fetch(Octstr *profile_url, List *overrides)
 	
 	  }
 
+/*   Many older phones send Mbuni dead UAProf URLs that cause it to hang waiting for a
+ *   response from a dead server. The easy approach is just to forgo attempting to
+ *   retrieve a phone's requested UAProf, and craft it ourselves based on the headers it
+ *   reports. Or, load XML from a UAProf override.
+
      h = http_create_empty_headers();
      http_header_add(h, "User-Agent", MM_NAME "/" MMSC_VERSION);	       
-     
-     status = mms_url_fetch_content(HTTP_METHOD_GET, profile_url, h, NULL, &rh, &body);   
+    
+     status = mms_url_fetch_content(HTTP_METHOD_GET, profile_url, h, NULL, &rh, &body);    */
+     status = HTTP_STATUS_UNKNOWN;
      if (http_status_class(status) == HTTP_STATUS_SUCCESSFUL) {
 	  prof = parse_uaprofile(body);
-
 parse:	  
 	  debug("mms.uaprof", 0, "Fetcher got %s", octstr_get_cstr(profile_url));	  
 	  if (prof) {
