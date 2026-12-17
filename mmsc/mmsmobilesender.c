@@ -83,9 +83,10 @@ static void do_mm1_push(Octstr *rcpt_to, int isphonenum, MmsEnvelope *e, MmsMsg 
 	  http_header_add(pheaders, "Connection", "close");
 	  http_header_add(pheaders, "User-Agent", MM_NAME "/" MMSC_VERSION);	       
 	  
-	  if ((status = mms_url_fetch_content(HTTP_METHOD_GET, url, pheaders, NULL, &rph, &rbody) < 0 ||
-	      http_status_class(status) != HTTP_ACCEPTED) && false) {
-	       
+	  if (status = mms_url_fetch_content(HTTP_METHOD_GET, url,
+				 	     pheaders, NULL, &rph,
+					     &rbody) < 0 ||
+		       http_status_class(status) != HTTP_ACCEPTED) {
 	       mms_error(0,  "MM1", NULL, " Push[%s] from %s, to %s, failed, HTTP code => %d", e->xqfname, 
 			 octstr_get_cstr(e->from), octstr_get_cstr(to), status);	       
 
