@@ -106,13 +106,7 @@ AC_ARG_WITH(libs,
 LIBS="$LIBS $withval")
 
 dnl Check for large file handling
-AC_SYS_LARGEFILE(CFLAGS)
-if test "${ac_cv_sys_file_offset_bits}" != no ; then
-    CFLAGS="$CFLAGS -D_FILE_OFFSET_BITS=${ac_cv_sys_file_offset_bits}"
-fi
-if test "${ac_cv_sys_large_files}" != "no" ; then
-    CFLAGS="$CFLAGS -D_LARGE_FILES=${ac_cv_sys_large_files}"
-fi
+AC_SYS_LARGEFILE
 
 dnl implement SSL stuff.
 
