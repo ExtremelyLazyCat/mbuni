@@ -431,7 +431,7 @@ static int mms_load_ua_profile_cache(char *dir)
 static MmsUaProfile *profile_fetch(Octstr *profile_url, List *overrides)
 {
      Octstr *body = NULL;
-     List *rh = NULL;
+     List *h = NULL, *rh = NULL;
      int status, i, n;
      MmsUaProfile *prof;
 
