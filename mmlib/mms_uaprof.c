@@ -436,36 +436,66 @@ static MmsUaProfile *profile_fetch(Octstr *profile_url, List *overrides)
      MmsUaProfile *prof;
 
      gw_assert(profile_dict);
-     
-     debug("mms.uaprof", 0, "Entered fetcher"); 
-	 
-	 
-     if ((prof = dict_get(profile_dict, profile_url)) != NULL) 
-	  return prof;
-     
-	 for (i = 0, n = gwlist_len(overrides); i<n; i++) {
-	    Octstr *current = gwlist_get(overrides,i);
-	    int pos;
-	  	  
-	    if ((pos = octstr_search_char(current, '=',0)) > 0) {
-	       Octstr *url = octstr_copy(current,0,pos);
-		   Octstr *override = octstr_copy(current,pos+1,octstr_len(current)); 
-		   
-		   if (octstr_search(profile_url, url, 0) > -1) {
-	          mms_info(0, "mms_uaprof", NULL, "Found uaprof override for profile URL: %s->%s, loading", octstr_get_cstr(url), 
-                        octstr_get_cstr(override));  
-						
-	          if ((body = octstr_read_file(octstr_get_cstr(override))) == NULL) {
-			     mms_error(errno, "mms_cfg", NULL, "failed to open profile override %s", octstr_get_cstr(override));
-			     break;
-		      }
-			  
-		      prof = parse_uaprofile(body);
-	  	      goto parse;
-		   }
-	    }
-	
-	  }
+     debug("mms.uaprof", 0, "Entered fetcher");
+
+     if ((prof = dict_get(profile_dict, profile_url)) != NULL)
+       return prof;
+
+     Octstr *default_uaprof = NULL;
+     for (i = 0, n = gwlist_len(overrides); i<n; i++) {
+       const Octstr *current = gwlist_get(overrides,i);
+       int pos;
+
+       if ((pos = octstr_search_char(current, '=',0)) > 0) {
+         Octstr *url = octstr_copy(current,0,pos);
+         Octstr *override = octstr_copy(current,pos+1,octstr_len(current));
+
+         if (octstr_search(profile_url, url, 0) > -1) {
+           mms_info(0, "mms_uaprof", NULL,
+                    "Found uaprof override for profile URL: %s->%s, loading",
+                    octstr_get_cstr(url), octstr_get_cstr(override));
+
+           body = octstr_read_file(octstr_get_cstr(override));
+           if (body == NULL) {
+             mms_error(errno, "mms_cfg", NULL,
+                       "failed to open profile override %s",
+                       octstr_get_cstr(override));
+           } else {
+             prof = parse_uaprofile(body);
+           }
+         }
+
+         if (octstr_str_compare(url, "default") == 0)
+           default_uaprof = octstr_duplicate(override);
+
+         octstr_destroy(url);
+         octstr_destroy(override);
+       }
+
+       octstr_destroy(body);
+       if (prof != NULL)
+         goto parse;
+     }
+
+     if (default_uaprof != NULL) {
+       mms_info(0, "mms_uaprof", NULL,
+                "Using default uaprof override for unknown profile URL: %s->%s",
+                octstr_get_cstr(profile_url), octstr_get_cstr(default_uaprof));
+
+       body = octstr_read_file(octstr_get_cstr(default_uaprof));
+       if (body == NULL) {
+         mms_error(errno, "mms_cfg", NULL,
+                   "failed to open profile override %s",
+                   octstr_get_cstr(default_uaprof));
+       } else {
+         prof = parse_uaprofile(body);
+       }
+
+       octstr_destroy(body);
+       octstr_destroy(default_uaprof);
+       if (prof != NULL)
+         goto parse;
+     }
 
 /*   Many older phones send Mbuni dead UAProf URLs that cause it to hang waiting for a
  *   response from a dead server. The easy approach is just to forgo attempting to
@@ -473,13 +503,13 @@ static MmsUaProfile *profile_fetch(Octstr *profile_url, List *overrides)
  *   reports. Or, load XML from a UAProf override.
 
      h = http_create_empty_headers();
-     http_header_add(h, "User-Agent", MM_NAME "/" MMSC_VERSION);	       
-    
+     http_header_add(h, "User-Agent", MM_NAME "/" MMSC_VERSION);
+
      status = mms_url_fetch_content(HTTP_METHOD_GET, profile_url, h, NULL, &rh, &body);    */
      status = HTTP_STATUS_UNKNOWN;
      if (http_status_class(status) == HTTP_STATUS_SUCCESSFUL) {
 	  prof = parse_uaprofile(body);
-parse:	  
+parse:
 	  debug("mms.uaprof", 0, "Fetcher got %s", octstr_get_cstr(profile_url));	  
 	  if (prof) {
 	       if (dict_put_once(profile_dict, profile_url, prof) != 1)
